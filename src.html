@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CubeAlgo</title>
+<meta name="claude:search" content="CubeAlgo, karışık bir zeka küpünün fotoğrafından çözüm çıkaran bir uygulama. Kullanıcı hiçbir şey seçmeden küpünün fotoğraflarını yükler; Claude bulmacanın türünü tanır ve yüzlerin renklerini okur, sayfa yüzleri birleştirip 3×3 ya da 2×2 küpü saniyeler içinde çözer ve çözümü 3B küp üzerinde hamle hamle gösterir. Rubik küp çözücü, fotoğraftan küp çözme, cube solver.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5fb,#0a0f1d);--panel:light-dark(#ffffff,#121a2f);--ink:light-dark(#12172a,#eef1fa);--mut:light-dark(#5a6278,#a3abc2);
+  --line:light-dark(#dfe3ee,#26314f);--blue:light-dark(#2347d6,#1a3399);--blue2:light-dark(#1a37b0,#112577);--acc:#ff6a1a;--acc2:#e9590b;--bad:light-dark(#d02a20,#ff6b5e);--ok:light-dark(#11804d,#3ad08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.08;font-weight:800}
+p{margin:0 0 12px}
+button,input,label{font:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+header{background:var(--blue);color:#fff}
+header .in{max-width:1240px;margin:0 auto;padding:10px max(16px,4vw);display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:#fff;background:none;border:0;cursor:pointer;padding:6px 0;min-height:44px;letter-spacing:-.01em}
+.logo span{color:#ffb38a}
+.view{display:none}.view.on{display:block}
+.btn{min-height:48px;padding:12px 20px;border-radius:14px;border:0;font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit}
+.btn.pri{background:var(--acc);color:#fff}.btn.pri:hover{background:var(--acc2)}
+.btn.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost{background:none;color:var(--mut);padding:10px 4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.big{min-height:58px;font-size:18px;padding:14px 28px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+[hidden]{display:none!important}
+
+/* ana sayfa */
+.home{background:var(--blue);color:#fff;min-height:calc(100vh - 64px)}
+.home .in{max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,64px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(16px,4vw,56px);align-items:center}
+.home h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.02em}
+.home .lead{font-size:18px;color:#dbe3ff;max-width:32em;margin:18px 0 26px}
+.drop{border:2px dashed rgba(255,255,255,.5);border-radius:24px;padding:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;transition:background .15s,border-color .15s}
+.drop span{color:#dbe3ff;font-size:15px}
+.drop.over{background:rgba(255,255,255,.12);border-color:#fff}
+.note{color:#c9d4ff;font-size:14.5px;margin-top:16px;max-width:36em}
+#stHome{height:min(62vh,560px);min-height:300px}
+@media(max-width:820px){.home .in{grid-template-columns:minmax(0,1fr)}#stHome{order:-1;height:240px;min-height:0}.home{min-height:0}}
+
+/* çalışma ekranları */
+.work{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100vh - 64px)}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 40%,#3a63ff 0%,var(--blue) 55%,var(--blue2) 100%);overflow:hidden;touch-action:none}
+.stage canvas{display:block}
+.work>.stage{min-height:520px;border-radius:0 0 28px 28px}
+#stHome{background:none}
+.panel{padding:clamp(18px,3vw,36px) max(16px,3vw)}
+.panel h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+.mut{color:var(--mut)}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr);min-height:0}.work>.stage{min-height:0;height:40vh;max-height:360px;border-radius:0}}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.thumbs canvas{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--line)}
+.steps{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;font-weight:600;color:var(--mut)}
+.steps li i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:14px}
+.steps li.cur{color:var(--ink)}.steps li.cur i{border-color:var(--acc);border-right-color:transparent;animation:sp .9s linear infinite}
+.steps li.done{color:var(--ink)}.steps li.done i{background:var(--ok);border-color:var(--ok);color:#fff}.steps li.done i::after{content:"✓"}
+.steps li.err{color:var(--bad)}.steps li.err i{border-color:var(--bad);color:var(--bad)}.steps li.err i::after{content:"!"}
+.clock{font-size:15px;color:var(--mut);margin:12px 0 0;font-variant-numeric:tabular-nums}
+.msg{min-height:24px;margin:16px 0;font-weight:600}
+.msg.err{color:var(--bad)}
+.stagecap{position:absolute;left:12px;bottom:10px;right:12px;color:#fff;font-size:14px;opacity:.85;pointer-events:none}
+@keyframes sp{to{transform:rotate(1turn)}}
+
+/* düzeltme */
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.sw{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 12px 6px 6px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600;font-size:14px}
+.sw i{width:34px;height:34px;border-radius:9px;background:var(--c);border:1px solid rgba(0,0,0,.25)}
+.sw.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.sw.bad span{color:var(--bad)}
+.eds{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.ed{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+.fg{display:grid;gap:4px;background:#14161c;padding:5px;border-radius:10px}
+.fg button{aspect-ratio:1;border:0;border-radius:6px;background:var(--c);cursor:pointer;min-height:30px}
+.fg button.fix{outline:3px solid var(--acc);outline-offset:-3px}
+.ed figcaption{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600;margin-top:6px;gap:6px}
+.ed figcaption button{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:13px;padding:6px 0;min-height:32px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.seg button{border:0;background:var(--panel);color:var(--ink);padding:8px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.seg button.on{background:var(--acc);color:#fff}
+
+/* çözüm */
+.mvbig{position:absolute;left:0;right:0;top:0;padding:16px 18px;color:#fff;display:flex;align-items:center;gap:16px;pointer-events:none;background:linear-gradient(rgba(6,12,40,.45),transparent)}
+.mvbig b{font-size:clamp(44px,7vw,64px);line-height:1;min-width:1.6em}
+.mvbig span{font-size:17px;font-weight:600;max-width:22em}
+.reset{position:absolute;right:12px;bottom:12px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:12px;min-height:40px;padding:6px 12px;cursor:pointer;font-size:14px}
+.hold{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15.5px}
+.hold i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--c);border:1px solid rgba(0,0,0,.3);vertical-align:-1px;margin-right:4px}
+.ctrls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin:16px 0 10px}
+.mvlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mv{min-width:48px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer}
+.mv.done{opacity:.4}.mv.cur{background:var(--acc);border-color:var(--acc);color:#fff;opacity:1}
+.big-ok{font-size:22px;font-weight:800;color:var(--ok)}
+.chip{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;margin:0 6px 8px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <button class="logo" id="goHome" aria-label="CubeAlgo ana sayfa"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 10v14L17 32 3 24V10z" fill="#111726"/><path d="M17 3.5 29.5 10.7 17 17.9 4.5 10.7z" fill="#fff"/><path d="M4.5 12.2 16.2 19v11.6L4.5 23.7z" fill="#ff6a1a"/><path d="M17.8 19 29.5 12.2v11.5L17.8 30.6z" fill="#ffd21f"/></svg>Cube<span>Algo</span></button>
+</div></header>
+
+<main>
+<section id="v-home" class="view on">
+  <div class="home"><div class="in">
+    <div>
+      <h1>Fotoğrafı at,<br>çözümü al.</h1>
+      <p class="lead">Karışık küpünün fotoğrafını yükle. CubeAlgo ne olduğunu kendisi anlar, renkleri okur ve çözümü saniyeler içinde gösterir.</p>
+      <div class="drop" id="drop"><label class="btn pri big" for="fIn">Fotoğraf yükle</label><span>ya da buraya sürükle, yapıştır</span></div>
+      <p class="note">Bir fotoğrafta küpün en fazla 3 yüzü görünür. Küpü bir köşesinden, sonra tam karşı köşesinden çekip iki fotoğrafı birlikte yükle.</p>
+      <p class="note" id="aiNote" hidden></p>
+    </div>
+    <div class="stage" id="stHome"></div>
+  </div></div>
+</section>
+
+<section id="v-work" class="view">
+  <div class="work">
+    <div class="stage" id="stWork"><div class="stagecap" id="workCap"></div></div>
+    <div class="panel">
+      <div class="thumbs" id="thumbs"></div>
+      <h2 id="wTitle">Küpün okunuyor</h2>
+      <ol class="steps" id="steps">
+        <li data-s="read"><i></i><span id="sRead">Fotoğraflar okunuyor</span></li>
+        <li data-s="asm"><i></i><span id="sAsm">Yüzler birleştiriliyor</span></li>
+        <li data-s="solve"><i></i><span id="sSolve">Çözüm aranıyor</span></li>
+      </ol>
+      <p class="clock" id="clock"></p>
+      <p class="msg" id="wMsg" role="status"></p>
+      <div class="row" id="wAct" hidden>
+        <label class="btn pri" for="fAdd" id="bAdd">Fotoğraf ekle</label>
+        <button class="btn sec" id="bEdit">Renkleri düzelt</button>
+        <button class="btn sec" id="bRetry">Tekrar oku</button>
+        <button class="btn ghost" id="bStop">Durdur</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-edit" class="view">
+  <div class="work">
+    <div class="stage" id="stEdit"><div class="stagecap">Okunan yüzler · döndürmek için sürükleyin</div></div>
+    <div class="panel">
+      <h2 id="eTitle">Okunan renkler</h2>
+      <p class="mut" id="eTxt">Fotoğraftaki gibi okunan yüzler aşağıda. Yanlış bir parça varsa önce doğru rengi, sonra o parçayı seçin. Yüzlerin hangi yöne döndüğü önemli değil.</p>
+      <div class="seg" id="sizeSeg" hidden><button data-n="3" class="on">3×3</button><button data-n="2">2×2</button></div>
+      <div class="pal" id="pal"></div>
+      <div class="eds" id="eds"></div>
+      <p class="msg" id="eMsg" role="status"></p>
+      <div class="row"><button class="btn pri big" id="bResolve">Çöz</button><label class="btn sec" for="fAdd">Fotoğraf ekle</label></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-sol" class="view">
+  <div class="work">
+    <div class="stage" id="stSol">
+      <div class="mvbig"><b id="mvCode"></b><span id="mvDesc"></span></div>
+      <button class="reset" id="bView">Görünümü sıfırla</button>
+    </div>
+    <div class="panel">
+      <div id="chips"></div>
+      <p class="hold" id="hold"></p>
+      <div class="ctrls"><button class="btn sec big" id="bPrev">◀ Geri</button><button class="btn pri big" id="bNext">İleri ▶</button></div>
+      <div class="row"><button class="btn sec" id="bRep">Son hamleyi tekrar göster</button><button class="btn sec" id="bPlay">Otomatik oynat</button></div>
+      <p id="solInfo" class="msg"></p>
+      <div class="mvlist" id="mvList"></div>
+      <div class="row" style="margin-top:18px"><button class="btn ghost" id="bEdit2">Okunan renkleri gör</button><button class="btn ghost" id="bNew">Başka bir küp</button></div>
+    </div>
+  </div>
+</section>
+</main>
+<input type="file" id="fIn" accept="image/*" multiple hidden>
+<input type="file" id="fAdd" accept="image/*" multiple hidden>
+
+<!--CORE-->
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const Core=window.CubeCore;
+const tick=()=>new Promise(r=>setTimeout(r,30));
+
+/* ================= vektör ================= */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=a=>mul(a,1/Math.hypot(a[0],a[1],a[2])), cen=ps=>mul(ps.reduce(add,[0,0,0]),1/ps.length);
+function rot(p,ax,an){const c=Math.cos(an),s=Math.sin(an),d=dot(ax,p),cr=cross(ax,p);return [0,1,2].map(i=>p[i]*c+cr[i]*s+ax[i]*d*(1-c));}
+
+/* ================= renkler ================= */
+const REFS=[{n:'Beyaz',hex:'#f2f4f7'},{n:'Sarı',hex:'#ffd21f'},{n:'Kırmızı',hex:'#d8262f'},{n:'Turuncu',hex:'#ff7417'},{n:'Yeşil',hex:'#16a55a'},{n:'Mavi',hex:'#1f5fe0'}];
+const LET={W:0,Y:1,R:2,O:3,G:4,B:5};
+const GREY='#7d8494';
+const hexOf=c=>c>=0?REFS[c].hex:GREY;
+const sw=c=>`<i style="--c:${hexOf(c)}"></i>`;
+
+/* ================= küp modeli ================= */
+// Yüzler U R F D L B: dış normal, sağ ve aşağı yönleri (Kociemba yüz sırası ile aynı)
+const FR=[{n:[0,1,0],r:[1,0,0],d:[0,0,1]},{n:[1,0,0],r:[0,0,-1],d:[0,-1,0]},{n:[0,0,1],r:[1,0,0],d:[0,-1,0]},
+  {n:[0,-1,0],r:[1,0,0],d:[0,0,-1]},{n:[-1,0,0],r:[0,0,1],d:[0,-1,0]},{n:[0,0,-1],r:[-1,0,0],d:[0,-1,0]}];
+const CUBE_POW=[['',1,1],['2',2,2],["'",3,-1]];
+function makeCube(N){const h=N/2,st=[];
+  FR.forEach(({n,r,d},g)=>{const P=(a,b)=>add(add(mul(n,h),mul(r,a)),mul(d,b));
+    for(let row=0;row<N;row++)for(let col=0;col<N;col++){const a=col-(N-1)/2,b=row-(N-1)/2,p=P(a,b);
+      st.push({p,n,f:g,poly:[P(a-.5,b-.5),P(a+.5,b-.5),P(a+.5,b+.5),P(a-.5,b+.5)],pc:sub(p,mul(n,.5)).map(v=>Math.round(v*2)).join(',')});}});
+  const base=FR.map((F,g)=>({name:'URFDLB'[g],axis:F.n,ang:-Math.PI/2,thr:h-1+1e-6}));
+  const S=st,n=S.length,moves={};
+  const find=p=>{let b=-1,bd=1e9;for(let j=0;j<n;j++){const q=S[j].p,dd=(q[0]-p[0])**2+(q[1]-p[1])**2+(q[2]-p[2])**2;if(dd<bd){bd=dd;b=j;}}return b;};
+  for(const b of base){const ax=nrm(b.axis),sel=[];for(let i=0;i<n;i++)if(dot(S[i].p,ax)>b.thr)sel.push(i);
+    const to1=Int16Array.from({length:n},(_,i)=>i);for(const i of sel)to1[i]=find(rot(S[i].p,ax,b.ang));
+    for(const [suf,k,am] of CUBE_POW){let to=to1;for(let r=1;r<k;r++){const t=new Int16Array(n);for(let i=0;i<n;i++)t[i]=to1[to[i]];to=t;}
+      moves[b.name+suf]={name:b.name+suf,axis:ax,anim:b.ang*am,sel,to};}}
+  // parçalar: köşeler sağ el kuralına göre sıralı
+  const m={};st.forEach((s,i)=>(m[s.pc]=m[s.pc]||[]).push(i));
+  const pcs=Object.entries(m).filter(([,a])=>a.length>1).map(([k,a])=>{let p=a;
+    if(a.length===3&&dot(cross(st[a[0]].n,st[a[1]].n),st[a[2]].n)<0)p=[a[0],a[2],a[1]];return Object.assign(p,{key:k});});
+  const bySlot=[...Array(6)].map(()=>[]);pcs.forEach((p,pi)=>new Set(p.map(i=>st[i].f)).forEach(f=>bySlot[f].push(pi)));
+  const F=FR[2];
+  return {id:N+'x'+N,N,name:N+'×'+N+' küp',st,moves,pcs,bySlot,rad:Math.sqrt(3)*h,shrink:.88,tilt:[.45,-.6],
+    front:{du:F.r,dv:F.d,n:nrm(cross(F.d,F.r))},fixed:'-1,-1,-1',search:['U','U2',"U'",'R','R2',"R'",'F','F2',"F'"]};}
+const PZ={2:makeCube(2),3:makeCube(3)};
+PZ[2].corners=PZ[2].pcs;
+
+const invName=n=>n.endsWith("'")?n.slice(0,-1):n.endsWith('2')?n:n+"'";
+function applyMove(s,mv){const t=s.slice();for(const i of mv.sel)t[mv.to[i]]=s[i];return t;}
+
+/* ================= yüzleri birleştirme ================= */
+function pkey(cs){if(cs.length===2)return cs[0]<cs[1]?cs[0]+','+cs[1]:cs[1]+','+cs[0];
+  let r=0;for(let i=1;i<3;i++)if(cs[i]<cs[r])r=i;return cs[r]+','+cs[(r+1)%3]+','+cs[(r+2)%3];}
+// renk düzenleri: dönmeye göre farklı 30 düzen, standart (beyaz üst, yeşil ön, kırmızı sağ) ilk sırada
+const SCHEMES=(()=>{const pz=PZ[2],perms=[],seen=new Set(),out=[];
+  (function rec(a,rest){if(!rest.length){perms.push(a);return;}rest.forEach((x,i)=>rec(a.concat(x),rest.filter((_,j)=>j!==i)));})([],[0,1,2,3,4,5]);
+  const W='0,2,4,1,3,5';perms.sort((a,b)=>(b.join()===W)-(a.join()===W));
+  for(const sc of perms){const sig=pz.pcs.map(p=>pkey(p.map(i=>sc[pz.st[i].f]))).sort().join('|');if(!seen.has(sig)){seen.add(sig);out.push(sc);}}
+  return out;})();
+function rot90(a){const N=a.length;return a.map((_,r)=>a.map((__,c)=>a[N-1-c][r]));}
+function variants(g){const out=[];let a=g;for(let k=0;k<4;k++){out.push(a);a=rot90(a);}
+  return out.concat(out.map(v=>v.map(r=>r.slice().reverse()))).map(v=>v.flat());}
+// Okunan yüzleri (döndürülmüş ya da aynalanmış olabilirler) küpün altı yüzüne yerleştirir.
+function assemble(N,R,sc,limit){const pz=PZ[N],{pcs,bySlot}=pz,NN=N*N,out=[];
+  const solved=new Set(pcs.map(p=>pkey(p.map(i=>sc[pz.st[i].f]))));
+  const cols=new Array(6*NN).fill(-1),used=new Set(),slotOf=new Array(R.length).fill(-1),free=[1,1,1,1,1,1];
+  const V=R.map(r=>variants(r.g));let nodes=0;
+  const place=(g,flat)=>{for(let k=0;k<NN;k++)cols[g*NN+k]=flat[k];const added=[];
+    for(const p of bySlot[g]){const pc=pcs[p],cs=[];let full=true;for(const i of pc){if(cols[i]<0){full=false;break;}cs.push(cols[i]);}
+      if(!full)continue;const k=pkey(cs);if(!solved.has(k)||used.has(k)){unplace(g,added);return null;}used.add(k);added.push(k);}
+    return added;};
+  const unplace=(g,added)=>{for(const k of added)used.delete(k);for(let k=0;k<NN;k++)cols[g*NN+k]=-1;};
+  const stop=()=>out.length>=limit||++nodes>400000;
+  if(N===3){const cand=[0,1,2,3,4,5].map(g=>R.map((r,i)=>r.g[1][1]===sc[g]?i:-1).filter(i=>i>=0));
+    (function rec(g){if(g===6){out.push(cols.slice());return;}
+      for(const ri of cand[g])for(let t=0;t<8;t++){if(stop())return;const a=place(g,V[ri][t]);if(!a)continue;rec(g+1);unplace(g,a);}})(0);}
+  else{let skips=R.length-6;if(skips<0)return out;
+    (function rec(ri,placed){if(placed===6){out.push(cols.slice());return;}if(ri>=R.length)return;
+      for(let g=0;g<6;g++){if(!free[g])continue;if(placed===0&&g!==0)continue;
+        // aynı fotoğraftaki yüzler karşılıklı olamaz
+        if(R.some((r,j)=>slotOf[j]>=0&&r.photo===R[ri].photo&&slotOf[j]===(g+3)%6))continue;
+        for(let t=0;t<8;t++){if(placed===0&&t%4)continue;if(stop())return;const a=place(g,V[ri][t]);if(!a)continue;
+          free[g]=0;slotOf[ri]=g;rec(ri+1,placed+1);free[g]=1;slotOf[ri]=-1;unplace(g,a);}}
+      if(skips>0){skips--;rec(ri+1,placed);skips++;}})(0,0);}
+  return out;}
+function facelets(cols){const L=[];for(let g=0;g<6;g++)L[cols[g*9+4]]='URFDLB'[g];return cols.map(c=>L[c]).join('');}
+function twistOK(cols,sc){const pz=PZ[2],ud=new Set([sc[0],sc[3]]);let sum=0;
+  for(const p of pz.pcs){const pos=p.findIndex(i=>pz.st[i].f===0||pz.st[i].f===3),c=p.findIndex(i=>ud.has(cols[i]));if(c<0)return false;sum+=(c-pos+3)%3;}
+  return sum%3===0;}
+function validState(N,cols,sc){if(N===3){const s=facelets(cols);return s.length===54&&!!Core.makeVariants(s);}return twistOK(cols,sc);}
+function findState(N,R,schemes=SCHEMES){for(const sc of schemes){for(const cols of assemble(N,R,sc,24))if(validState(N,cols,sc))return {cols,sc};}return null;}
+function colorCounts(R){const c=new Array(6).fill(0);R.forEach(r=>r.g.flat().forEach(v=>{if(v>=0)c[v]++;}));return c;}
+// tek bir parça yanlış okunmuşsa: fazla renkten eksik renge tek değişiklikle geçerli küp çıkıyor mu?
+function repair(N,R){if(R.length!==6)return null;const NN=N*N,cnt=colorCounts(R);
+  const over=[0,1,2,3,4,5].filter(c=>cnt[c]>NN),under=[0,1,2,3,4,5].filter(c=>cnt[c]<NN);
+  if(!over.length||!under.length||over.reduce((s,c)=>s+cnt[c]-NN,0)>2)return null;
+  const found=[],t0=performance.now();
+  for(let ri=0;ri<6;ri++)for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(N===3&&r===1&&c===1)continue;
+    const v=R[ri].g[r][c];if(!over.includes(v))continue;
+    for(const u of under){const R2=R.map(x=>({...x,g:x.g.map(y=>y.slice())}));R2[ri].g[r][c]=u;
+      const st=findState(N,R2,N===3?SCHEMES:[SCHEMES[0]]);if(st){found.push({ri,r,c,from:v,to:u,st});if(found.length>1)return null;}
+      if(performance.now()-t0>6000)return null;}}
+  return found.length===1?found[0]:null;}
+function missingMsg(N,R){if(N===3){const have=new Set(R.map(r=>r.g[1][1])),miss=[0,1,2,3,4,5].filter(c=>!have.has(c));
+    if(miss.length)return `${miss.map(c=>REFS[c].n).join(', ')} merkezli ${miss.length>1?'yüzler':'yüz'} fotoğraflarda görünmüyor. Küpü çevirip ${miss.length>1?'bu yüzleri':'bu yüzü'} gösteren bir fotoğraf daha ekle. Bir merkez yanlış okunduysa renkleri düzelt.`;return null;}
+  if(R.length<6)return `Fotoğraflarda ${R.length} yüz okunabildi, 2×2 için 6 yüz gerekiyor. Küpün görünmeyen tarafından bir fotoğraf daha ekle.`;return null;}
+
+/* ================= çözücüler ================= */
+function mitm(start,goal,names,pz){const mv=names.map(n=>pz.moves[n]),inv=names.map(n=>names.indexOf(invName(n)));
+  const K=a=>String.fromCharCode.apply(null,a),ap=(s,m)=>{const t=s.slice();for(const i of m.sel)t[m.to[i]]=s[i];return t;};
+  const g=Uint8Array.from(goal),st=Uint8Array.from(start);
+  const T=new Map([[K(g),[0,-1,null]]]);let fr=[g];
+  for(let d=1;d<=6;d++){const nf=[];for(const s of fr){const ks=K(s);for(let i=0;i<mv.length;i++){const t=ap(s,mv[i]),kt=K(t);if(!T.has(kt)){T.set(kt,[d,inv[i],ks]);nf.push(t);}}}fr=nf;}
+  const P=new Map([[K(st),null]]);let lv=[st],best=null;
+  for(let f=0;f<=5;f++){for(const s of lv){const ks=K(s),e=T.get(ks);if(e&&(!best||f+e[0]<best.len))best={len:f+e[0],k:ks};}
+    if((best&&best.len<=f+1)||f===5)break;
+    const nl=[];for(const s of lv){const ks=K(s);for(let i=0;i<mv.length;i++){const t=ap(s,mv[i]),kt=K(t);if(!P.has(kt)){P.set(kt,[ks,i]);nl.push(t);}}}lv=nl;}
+  if(!best)return null;
+  const fw=[];let k=best.k;while(P.get(k)){const [pk,i]=P.get(k);fw.unshift(names[i]);k=pk;}
+  const bw=[];k=best.k;let e=T.get(k);while(e[1]>=0){bw.push(names[e[1]]);k=e[2];e=T.get(k);}
+  return fw.concat(bw);}
+const BADSTATE='Okunan renkler gerçek bir küp oluşturmuyor. Büyük olasılıkla bir parçanın rengi yanlış okundu.';
+function solve222(cols){const pz=PZ[2],co=[...Array(6)].map(()=>new Array(6).fill(0));
+  for(const pc of pz.pcs){const cs=pc.map(i=>cols[i]);for(const a of cs)for(const b of cs)co[a][b]=1;}
+  const opp=[];for(let c=0;c<6;c++){const cand=[];for(let d=0;d<6;d++)if(d!==c&&!co[c][d])cand.push(d);if(cand.length!==1)return {error:BADSTATE};opp[c]=cand[0];}
+  const fc=[];pz.pcs.find(p=>p.key===pz.fixed).forEach(i=>fc[pz.st[i].f]=cols[i]);
+  fc[0]=opp[fc[3]];fc[1]=opp[fc[4]];fc[2]=opp[fc[5]];
+  const goal=pz.st.map(s=>fc[s.f]);if(goal.every((c,i)=>c===cols[i]))return {moves:[],optimal:true};
+  const sol=mitm(cols,goal,pz.search,pz);if(!sol)return {error:BADSTATE};return {moves:sol,optimal:true};}
+
+/* 3×3: Kociemba iki aşamalı çözücü, 6 Web Worker (sayfa açılır açılmaz hazırlanır) */
+const WORKER_TAIL=`self.onmessage=function(e){var d=e.data;
+ if(d.type==='build'){var T=CubeCore.buildTables();CubeCore.setTables(T);self.postMessage({type:'ready',tables:T});}
+ else if(d.type==='init'){CubeCore.setTables(d.tables);self.postMessage({type:'ready'});}
+ else if(d.type==='solve'){var r=CubeCore.solve(d.cube,d.timeMs,function(mv){self.postMessage({type:'improve',job:d.job,moves:mv});});self.postMessage({type:'done',job:d.job,moves:r.moves,optimal:r.optimal});}};`;
+class Pool{constructor(){this.n=6;this.slots=[];this.tables=null;this.jobId=0;this.cur=null;this.waiters=[];this.useWorkers=true;
+    try{const src=$('solver-core').textContent+'\n'+WORKER_TAIL;this.url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));this.spawn(0).w.postMessage({type:'build'});}
+    catch(err){this.useWorkers=false;setTimeout(()=>{Core.setTables(Core.buildTables());this.mainReady=true;this.check();},60);}}
+  spawn(i){const w=new Worker(this.url),slot={w,ready:false,busy:false};this.slots[i]=slot;w.onmessage=e=>this.onMsg(slot,i,e.data);return slot;}
+  onMsg(slot,i,d){if(this.slots[i]!==slot)return;
+    if(d.type==='ready'){slot.ready=true;if(d.tables){this.tables=d.tables;for(let j=1;j<this.n;j++)this.spawn(j).w.postMessage({type:'init',tables:this.tables});}this.check();}
+    else if(this.cur&&d.job===this.cur.id)this.cur.handle(i,d);}
+  ready(){return this.useWorkers?(this.slots.length===this.n&&this.slots.every(s=>s&&s.ready)):!!this.mainReady;}
+  check(){if(this.ready()){const w=this.waiters;this.waiters=[];w.forEach(f=>f());}}
+  whenReady(){return this.ready()?Promise.resolve():new Promise(r=>this.waiters.push(r));}
+  respawn(j){this.slots[j].w.terminate();this.spawn(j).w.postMessage({type:'init',tables:this.tables});}
+  async solve(fl,timeMs){await this.whenReady();const vs=Core.makeVariants(fl);if(!vs)throw new Error('bad');
+    if(!this.useWorkers){const r=Core.solve(vs[0].cube,timeMs,null);return {moves:Core.mapBack(r.moves,vs[0]),optimal:r.optimal};}
+    return new Promise(res=>{const id=++this.jobId;let best=null,left=this.n,fin=false;const finish=o=>{if(fin)return;fin=true;this.cur=null;res({moves:best,optimal:o});};
+      this.cur={id,handle:(i,d)=>{if(d.moves){const m=Core.mapBack(d.moves,vs[i]);if(!best||m.length<best.length)best=m;}
+        if(d.type==='done'){this.slots[i].busy=false;left--;if(d.optimal){for(let j=0;j<this.n;j++)if(this.slots[j].busy)this.respawn(j);finish(true);}else if(left===0)finish(false);}}};
+      vs.forEach((v,i)=>{this.slots[i].busy=true;this.slots[i].w.postMessage({type:'solve',job:id,cube:v.cube,timeMs});});});}}
+const pool=new Pool();
+async function solve333(cols){const s=facelets(cols);
+  if(Core.isSolvedFacelets(s))return {moves:[],optimal:true};
+  if(!Core.makeVariants(s))return {error:BADSTATE};
+  const r=await pool.solve(s,1500);
+  return {moves:r.moves.map(Core.moveToString),optimal:r.optimal};}
+
+/* ================= 3B görünüm ================= */
+let T3=null;
+function tween(dur,fn,done){const tw={t0:performance.now(),dur,fn,done,fin:false};
+  const finish=()=>{if(tw.fin)return;tw.fin=true;fn(1);if(T3)T3.tw.delete(tw);done&&done();};tw.finish=finish;
+  if(T3)T3.tw.add(tw);setTimeout(finish,dur+150);return tw;}
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+async function init3D(){try{const THREE=await import('three');const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+  const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);cam.position.set(0,0,13);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3c4766,1.5));const d1=new THREE.DirectionalLight(0xffffff,1.7);d1.position.set(4,7,9);scene.add(d1);
+  const d2=new THREE.DirectionalLight(0xffffff,.45);d2.position.set(-7,-3,4);scene.add(d2);
+  const pose=new THREE.Group(),model=new THREE.Group();scene.add(pose);pose.add(model);
+  const ctl=new OrbitControls(cam,r.domElement);ctl.enablePan=false;ctl.enableZoom=false;ctl.rotateSpeed=.8;ctl.saveState();
+  T3={THREE,r,scene,cam,ctl,pose,model,pivot:null,meshes:[],tw:new Set(),spin:false,ro:new ResizeObserver(()=>fit3D())};
+  const loop=now=>{for(const tw of [...T3.tw]){const t=Math.min(1,(now-tw.t0)/tw.dur);tw.fn(t);if(t>=1)tw.finish();}
+    if(T3.spin)T3.pose.rotateOnWorldAxis(new THREE.Vector3(0,1,0),.004);ctl.update();r.render(scene,cam);requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);return true;}catch(e){console.warn('3B yüklenemedi',e);return false;}}
+function mount3D(el){if(!T3)return;el.prepend(T3.r.domElement);T3.ro.disconnect();T3.ro.observe(el);T3.ctl.reset();fit3D();}
+function fit3D(){const el=T3.r.domElement.parentElement;if(!el)return;const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
+  T3.r.setSize(w,h);T3.cam.aspect=w/h;T3.cam.position.setLength(13*Math.max(1,1.1/T3.cam.aspect));T3.cam.updateProjectionMatrix();}
+let built=null;
+function build3D(pz){if(!T3||built===pz)return;built=pz;const {THREE}=T3;T3.model.clear();T3.pivot=new THREE.Group();T3.model.add(T3.pivot);T3.meshes=[];
+  const s=pz.N*.985;T3.model.add(new THREE.Mesh(new THREE.BoxGeometry(s,s,s),new THREE.MeshStandardMaterial({color:0x15171d,roughness:.6})));
+  pz.st.forEach(st=>{const c=cen(st.poly);let pts=st.poly.map(q=>add(add(c,mul(sub(q,c),pz.shrink)),mul(st.n,.012)));
+    if(dot(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])),st.n)<0)pts=pts.reverse();
+    const pos=[];for(let i=1;i<pts.length-1;i++)pos.push(...pts[0],...pts[i],...pts[i+1]);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:GREY,roughness:.32,metalness:0}));T3.model.add(m);T3.meshes.push(m);});
+  T3.model.scale.setScalar(2.55/pz.rad);}
+function paint3D(cols){if(!T3)return;cols.forEach((c,i)=>T3.meshes[i]&&T3.meshes[i].material.color.set(hexOf(c)));}
+function setPose(pz,dur=700){if(!T3)return;const {THREE}=T3,F=pz.front;
+  const m=new THREE.Matrix4().makeBasis(new THREE.Vector3(...F.du),new THREE.Vector3(...mul(F.dv,-1)),new THREE.Vector3(...F.n));
+  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pz.tilt[0],pz.tilt[1],0,'XYZ')).multiply(new THREE.Quaternion().setFromRotationMatrix(m).invert());
+  const from=T3.pose.quaternion.clone();T3.spin=false;tween(dur,t=>T3.pose.quaternion.slerpQuaternions(from,q,ease(t)));}
+function animMove(mv,dur){return new Promise(res=>{if(!T3||!T3.meshes.length){res();return;}const {THREE}=T3,ax=new THREE.Vector3(...mv.axis);
+  for(const i of mv.sel)T3.pivot.add(T3.meshes[i]);
+  tween(dur,t=>T3.pivot.quaternion.setFromAxisAngle(ax,mv.anim*ease(t)),()=>{T3.pivot.quaternion.identity();for(const i of mv.sel)T3.model.add(T3.meshes[i]);res();});});}
+function spinScrambled(){if(!T3)return;const pz=PZ[3];build3D(pz);let s=pz.st.map(x=>[0,2,4,1,3,5][x.f]);
+  for(const m of ["R","U'","F2","L","D","B'","R2","U"])s=applyMove(s,pz.moves[m]);paint3D(s);
+  T3.pose.quaternion.setFromEuler(new T3.THREE.Euler(.5,-.7,0,'XYZ'));T3.spin=true;}
+
+/* ================= Claude ile okuma ================= */
+let samplerP=null;
+function getSampler(){if(!samplerP)samplerP=(async()=>{try{const u=window.claude&&window.claude.use;if(!u)return null;return await window.claude.use('sample');}catch(e){return null;}})();return samplerP;}
+const PROMPT=n=>`You will see ${n} photo(s) of ONE physical twisty puzzle, numbered 1 to ${n} in the order given. The owner wants it solved, so accuracy matters.
+
+Step 1. Identify the puzzle type. Use one of: "3x3" (standard Rubik's cube), "2x2", "4x4", "5x5", "pyraminx", "skewb", "megaminx", "square1", "other", or "none" (no puzzle visible).
+
+Step 2. Only if it is "3x3" or "2x2": for EVERY face whose stickers are ALL clearly visible in a photo, read the sticker colors.
+- Letters only: W white, Y yellow, R red, O orange, G green, B blue.
+- Give the face as rows of letters. Start along any one edge of the face; each next row is the adjacent row; keep one direction within every row. A face seen at an angle counts if every sticker is readable.
+- If the same face appears in several photos, list it once for each photo.
+- Compare doubtful stickers with others in the same photo: red vs orange, white vs yellow.
+
+Reply with only this JSON and nothing else:
+{"puzzle":"3x3","faces":[{"photo":1,"grid":["WRG","OOB","YWW"]}],"note":""}
+"note": one short Turkish sentence if something is wrong (blurry, glare, part hidden), else "".`;
+const PNAME={'4x4':'4×4 küp','5x5':'5×5 küp',pyraminx:'Pyraminx',skewb:'Skewb',megaminx:'Megaminx',square1:'Square-1',other:'bilinmeyen bir bulmaca'};
+function parsePuzzle(p){p=String(p||'').toLowerCase().replace(/\s|-/g,'').replace('×','x');if(/^(3x3|3x3x3|rubik)/.test(p))return '3x3';if(/^(2x2|2x2x2)/.test(p))return '2x2';return p||'none';}
+function parseGrid(g,N){let rows=Array.isArray(g)?g:String(g||'').split(/[\s,\/|;]+/);
+  rows=rows.map(r=>Array.isArray(r)?r.map(x=>String(x).trim().charAt(0).toUpperCase()):String(r).toUpperCase().replace(/[^WYROGB]/g,'').split('')).filter(r=>r.length);
+  if(rows.length!==N||rows.some(r=>r.length!==N))return null;const out=rows.map(r=>r.map(ch=>LET[ch]));
+  return out.flat().some(v=>v===undefined)?null:out;}
+
+/* ================= uygulama durumu ================= */
+const APP={v:'home',N:0,puzzle:null,photos:[],readings:[],cols:null,sol:null,idx:0,start:null,cur:null,optimal:false,t0:0,took:0,fix:null,manual:false,sel:0,note:''};
+let ctl=null,clockT=null;
+function go(v){APP.v=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  mount3D($({home:'stHome',work:'stWork',edit:'stEdit',sol:'stSol'}[v]));window.scrollTo(0,0);}
+function showHome(){playing=false;if(ctl)ctl.abort();stopClock();go('home');spinScrambled();}
+function steps(cur,err){const order=['read','asm','solve'],ci=cur==='done'?3:order.indexOf(cur);
+  document.querySelectorAll('#steps li').forEach(li=>{const i=order.indexOf(li.dataset.s);li.className=i<ci?'done':i===ci?(err?'err':'cur'):'';});}
+function wmsg(t,err,acts){$('wMsg').textContent=t||'';$('wMsg').className='msg'+(err?' err':'');
+  $('wAct').hidden=!acts;if(acts){$('bAdd').hidden=!acts.includes('add');$('bEdit').hidden=!acts.includes('edit');$('bRetry').hidden=!acts.includes('retry');$('bStop').hidden=!acts.includes('stop');}}
+const fmtS=ms=>(ms/1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' sn';
+function startClock(){stopClock();clockT=setInterval(()=>{$('clock').textContent='Geçen süre: '+fmtS(performance.now()-APP.t0);},100);}
+function stopClock(){if(clockT)clearInterval(clockT);clockT=null;}
+
+async function thumb(file){const c=document.createElement('canvas');c.width=152;c.height=152;
+  try{const bm=await createImageBitmap(file);const s=Math.min(bm.width,bm.height);c.getContext('2d').drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,152,152);bm.close&&bm.close();}catch(e){}
+  c.setAttribute('role','img');c.setAttribute('aria-label','Yüklenen fotoğraf');return c;}
+async function addPhotos(list,append){const files=[...list].filter(f=>f&&/^image\//.test(f.type));if(!files.length)return;
+  if(!append||!APP.photos.length){APP.photos=[];APP.readings=[];APP.puzzle=null;APP.N=0;APP.fix=null;APP.manual=false;APP.note='';$('thumbs').innerHTML='';}
+  const from=APP.photos.length;APP.photos.push(...files);APP.t0=performance.now();
+  for(const f of files)$('thumbs').append(await thumb(f));
+  go('work');if(T3&&!APP.cols){spinScrambled();}$('workCap').textContent='';
+  await readPhotos(from);}
+
+async function readPhotos(from){steps('read');$('wTitle').textContent='Küpün okunuyor';$('sRead').textContent='Fotoğraflar okunuyor';
+  wmsg('',false,['stop']);startClock();
+  const sample=await getSampler();
+  if(!sample){stopClock();steps('read',true);wmsg('Bu görünümde fotoğraf okunamıyor (Claude bağlantısı yok). Renkleri elle girebilirsin.',true,[]);offerManual();return;}
+  const lim=await sample.limits().catch(()=>null);const mx=lim&&lim.images?lim.images.maxCount:0;
+  if(!mx){stopClock();steps('read',true);wmsg('Bu görünümde fotoğraf gönderilemiyor. Renkleri elle girebilirsin.',true,[]);offerManual();return;}
+  const files=APP.photos.slice(from,from+mx);
+  ctl=new AbortController();let data;
+  try{data=await sample.json(PROMPT(files.length),{images:files,signal:ctl.signal,modelTier:'default',
+      onText:({text})=>{const n=(text.match(/"grid"/g)||[]).length;if(n)$('sRead').textContent=`Fotoğraflar okunuyor · ${n} yüz okundu`;}});}
+  catch(e){stopClock();steps('read',true);const code=e&&e.code;
+    if(code==='cancelled'){wmsg('Durduruldu.',false,['retry']);return;}
+    const M={not_granted:'Fotoğrafları okumak için Claude\'a izin verilmedi. Renkleri elle girebilirsin.',sampling_disabled:'Bu hesapta Claude kullanılamıyor. Renkleri elle girebilirsin.',
+      rate_limited:'Şu an çok fazla istek var ya da kullanım sınırına ulaşıldı. Biraz sonra tekrar dene.',image_rejected:'Fotoğraflardan biri açılamadı ya da çok büyük. Başka bir fotoğraf dene.',
+      invalid_json:'Okuma sonucu anlaşılamadı. Tekrar dene.',refused:'Bu fotoğraflar okunamadı. Başka bir fotoğraf dene.',empty_completion:'Okuma sonucu boş geldi. Tekrar dene.'};
+    wmsg(M[code]||'Bağlantı sorunu. Tekrar dene.',true,['retry','add']);if(['not_granted','sampling_disabled','not_declared','capability_disabled','images_unavailable'].includes(code))offerManual();return;}
+  const pz=parsePuzzle(data&&data.puzzle);APP.note=String(data&&data.note||'').slice(0,200);
+  if(pz!=='3x3'&&pz!=='2x2'){if(APP.N){/* önceki fotoğraflardan tür belli */}else{stopClock();steps('read',true);
+      wmsg(pz==='none'?'Fotoğraflarda bir küp göremedim. Küp net görünecek şekilde yeniden çek.'+(APP.note?' '+APP.note:'')
+        :`Bu bir ${PNAME[pz]||pz}. CubeAlgo şimdilik 3×3 ve 2×2 küpleri çözebiliyor.`,true,['add']);return;}}
+  else if(!APP.N){APP.N=pz==='3x3'?3:2;APP.puzzle=pz;}
+  const N=APP.N;let got=0;
+  for(const f of (data&&Array.isArray(data.faces)?data.faces:[])){const g=parseGrid(f&&f.grid,N);if(!g)continue;
+    const ph=Math.max(1,Math.min(files.length,parseInt(f.photo)||1));APP.readings.push({photo:from+ph-1,g});got++;}
+  $('sRead').textContent=`${APP.photos.length} fotoğrafta ${APP.readings.length} yüz okundu`;
+  await solveFlow();}
+
+async function solveFlow(){const N=APP.N,R=APP.readings;steps('asm');$('wTitle').textContent=PZ[N].name+' tanındı';
+  if(!clockT)startClock();wmsg('',false,null);await tick();
+  const miss=missingMsg(N,R);if(miss){stopClock();steps('asm',true);wmsg(miss,true,['add','edit']);return;}
+  let st=findState(N,R),fixed=null;
+  if(!st){const rp=repair(N,R);if(rp){st=rp.st;fixed=rp;R[rp.ri].g[rp.r][rp.c]=rp.to;}}
+  if(!st){stopClock();steps('asm',true);wmsg(BADSTATE+' Renkleri kontrol edip düzelt ya da daha net bir fotoğraf ekle.',true,['edit','add']);return;}
+  APP.fix=fixed?{ri:fixed.ri,r:fixed.r,c:fixed.c,from:fixed.from,to:fixed.to}:null;
+  APP.cols=st.cols;const pz=PZ[N];build3D(pz);paint3D(st.cols);setPose(pz);$('workCap').textContent='Okunan küp';
+  steps('solve');await tick();
+  let res;try{res=N===3?await solve333(st.cols):solve222(st.cols);}catch(e){console.error(e);res={error:BADSTATE};}
+  stopClock();
+  if(res.error){steps('solve',true);wmsg(res.error,true,['edit','add']);return;}
+  APP.took=performance.now()-APP.t0;APP.sol=res.moves;APP.optimal=res.optimal;APP.start=st.cols.slice();APP.cur=st.cols.slice();APP.idx=0;
+  steps('done');openSol();}
+
+/* ---------------- renkleri düzeltme / elle giriş ---------------- */
+function offerManual(){$('wAct').hidden=false;$('bEdit').hidden=false;$('bEdit').textContent='Renkleri elle gir';APP.manual=true;}
+function manualInit(N){APP.N=N;const NN=N;APP.readings=[0,1,2,3,4,5].map(i=>({photo:-1,g:[...Array(NN)].map((_,r)=>[...Array(NN)].map((__,c)=>N===3&&r===1&&c===1?[0,2,4,1,3,5][i]:-1))}));}
+function openEdit(){if(APP.manual&&!APP.readings.length)manualInit(3);if(!APP.N)APP.N=3;
+  $('sizeSeg').hidden=!APP.manual;$('eTitle').textContent=APP.manual?'Renkleri elle gir':'Okunan renkler';
+  $('eTxt').textContent=APP.manual?'Küpün altı yüzünü herhangi bir sırayla ve yönle doldur: önce rengi, sonra parçayı seç. CubeAlgo yüzleri kendisi yerleştirir.'
+    :'Fotoğraftaki gibi okunan yüzler aşağıda. Yanlış bir parça varsa önce doğru rengi, sonra o parçayı seç. Yüzlerin hangi yöne döndüğü önemli değil.';
+  go('edit');if(T3){build3D(PZ[APP.N]);setPose(PZ[APP.N]);paint3D(APP.cols&&APP.cols.length===6*APP.N*APP.N?APP.cols:PZ[APP.N].st.map(()=>-1));}renderEdit();}
+function renderEdit(){const N=APP.N,R=APP.readings,cnt=colorCounts(R),NN=N*N,full=R.length===6;
+  $('sizeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===N));
+  $('pal').innerHTML=REFS.map((r,c)=>`<button class="sw ${c===APP.sel?'on':''} ${full&&cnt[c]!==NN?'bad':''}" data-c="${c}" style="--c:${r.hex}" aria-pressed="${c===APP.sel}"><i></i>${r.n}<span>${full?cnt[c]+'/'+NN:cnt[c]}</span></button>`).join('');
+  $('eds').innerHTML=R.map((rd,ri)=>`<figure class="ed"><div class="fg" style="grid-template-columns:repeat(${N},1fr)">${rd.g.map((row,r)=>row.map((v,c)=>
+      `<button data-r="${ri}" data-y="${r}" data-x="${c}" style="--c:${hexOf(v)}" class="${APP.fix&&APP.fix.ri===ri&&APP.fix.r===r&&APP.fix.c===c?'fix':''}" aria-label="${v>=0?REFS[v].n:'boş'}"></button>`).join('')).join('')}</div>
+    <figcaption><span>${rd.photo>=0?(rd.photo+1)+'. fotoğraf':(ri+1)+'. yüz'}</span>${APP.manual?'':`<button data-del="${ri}">Sil</button>`}</figcaption></figure>`).join('');
+  const m=$('eMsg');m.className='msg';
+  if(APP.fix)m.textContent=`Bir parça ${REFS[APP.fix.from].n.toLocaleLowerCase('tr')} okunmuştu; küp ancak ${REFS[APP.fix.to].n.toLocaleLowerCase('tr')} olursa tutarlı, o yüzden düzeltildi (turuncu çerçeveli).`;
+  else if(full&&cnt.some(n=>n!==NN)){m.className='msg err';m.textContent=`Her renkten ${NN} parça olmalı.`;}
+  else m.textContent='';}
+$('pal').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){APP.sel=+b.dataset.c;renderEdit();}});
+$('eds').addEventListener('click',e=>{const b=e.target.closest('[data-r]');
+  if(b){APP.readings[+b.dataset.r].g[+b.dataset.y][+b.dataset.x]=APP.sel;APP.fix=null;renderEdit();return;}
+  const d=e.target.closest('[data-del]');if(d){APP.readings.splice(+d.dataset.del,1);APP.fix=null;renderEdit();}});
+$('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b&&+b.dataset.n!==APP.N){manualInit(+b.dataset.n);APP.cols=null;openEdit();}});
+$('bResolve').addEventListener('click',async()=>{if(APP.readings.some(r=>r.g.flat().some(v=>v<0))){$('eMsg').className='msg err';$('eMsg').textContent='Boş parçalar var. Hepsini doldur.';return;}
+  APP.t0=performance.now();go('work');$('sRead').textContent=APP.manual?'Renkler elle girildi':`${APP.photos.length} fotoğrafta ${APP.readings.length} yüz okundu`;await solveFlow();});
+
+/* ---------------- çözüm ---------------- */
+const FN={U:'Üst',D:'Alt',R:'Sağ',L:'Sol',F:'Ön',B:'Arka'};
+function describe(name){const b=name[0],suf=name.slice(1);
+  return `${FN[b]} yüzü ${suf==='2'?'yarım tur (180°)':(suf==="'"?'saat yönünün tersine':'saat yönünde')+' çeyrek tur'} çevir`;}
+const low=c=>REFS[c].n.toLocaleLowerCase('tr');
+function holdText(){const N=APP.N,c=APP.start;
+  if(N===3)return `Küpü ${sw(c[4])}<b>${low(c[4])}</b> merkez üstte, ${sw(c[22])}<b>${low(c[22])}</b> merkez sana bakacak şekilde tut. Saat yönü, çevireceğin yüze karşıdan bakarken geçerli.`;
+  const pc=PZ[2].pcs.find(p=>p.key==='-1,-1,-1'),by={};pc.forEach(i=>by[PZ[2].st[i].f]=c[i]);
+  return `Küpü, ${sw(by[3])}${sw(by[4])}${sw(by[5])} renkli köşe sol-alt-arkada kalacak şekilde tut: <b>${low(by[3])}</b> yüzü alta, <b>${low(by[4])}</b> yüzü sola baksın. Bu köşe çözüm boyunca hiç kıpırdamaz. Saat yönü, çevireceğin yüze karşıdan bakarken geçerli.`;}
+function openSol(){const pz=PZ[APP.N];go('sol');build3D(pz);setPose(pz);paint3D(APP.cur);
+  $('chips').innerHTML=`<span class="chip">${pz.name}</span><span class="chip">${APP.sol.length} hamle</span>${APP.took?`<span class="chip">Fotoğraftan çözüme ${fmtS(APP.took)}</span>`:''}`;
+  $('hold').innerHTML=holdText();paintSol();}
+function paintSol(){const n=APP.sol.length,done=APP.idx>=n;
+  $('mvCode').textContent=done?'':APP.sol[APP.idx];$('mvDesc').textContent=done?'':describe(APP.sol[APP.idx]);
+  $('bPrev').disabled=APP.idx===0||busy;$('bNext').disabled=done||busy;$('bRep').disabled=APP.idx===0||busy;
+  $('bPlay').textContent=playing?'Durdur':'Otomatik oynat';$('bPlay').disabled=done&&!playing;
+  $('solInfo').className='msg'+(done?' big-ok':'');
+  $('solInfo').textContent=n===0?'Küp zaten çözülmüş.':done?'Çözüldü! Küpün tamam.':`Hamle ${APP.idx+1} / ${n}${APP.optimal?' · en kısa çözüm':''}`;
+  $('mvList').innerHTML=APP.sol.map((m,i)=>`<button class="mv ${i<APP.idx?'done':i===APP.idx?'cur':''}" data-k="${i}" aria-label="${i+1}. hamle ${m}">${m}</button>`).join('');}
+let busy=false,playing=false;const DUR=480;
+async function stepMove(dir,dur=DUR){if(busy)return;const pz=PZ[APP.N];let n=null;
+  if(dir>0&&APP.idx<APP.sol.length)n=APP.sol[APP.idx];else if(dir<0&&APP.idx>0)n=invName(APP.sol[APP.idx-1]);if(!n)return;
+  busy=true;paintSol();await animMove(pz.moves[n],dur);APP.cur=applyMove(APP.cur,pz.moves[n]);paint3D(APP.cur);APP.idx+=dir;busy=false;paintSol();}
+$('bNext').addEventListener('click',()=>stepMove(1));
+$('bPrev').addEventListener('click',()=>stepMove(-1));
+$('bRep').addEventListener('click',async()=>{if(busy||APP.idx===0)return;await stepMove(-1,160);await stepMove(1);});
+$('bPlay').addEventListener('click',async()=>{if(playing){playing=false;paintSol();return;}playing=true;paintSol();
+  while(playing&&APP.idx<APP.sol.length){await stepMove(1);await new Promise(r=>setTimeout(r,320));}playing=false;paintSol();});
+$('mvList').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||busy)return;playing=false;APP.idx=+b.dataset.k;
+  let s=APP.start.slice();for(let i=0;i<APP.idx;i++)s=applyMove(s,PZ[APP.N].moves[APP.sol[i]]);APP.cur=s;paint3D(s);paintSol();});
+$('bView').addEventListener('click',()=>{if(T3){T3.ctl.reset();fit3D();setPose(PZ[APP.N],300);}});
+addEventListener('keydown',e=>{if(APP.v!=='sol')return;if(e.key==='ArrowRight'){e.preventDefault();stepMove(1);}else if(e.key==='ArrowLeft'){e.preventDefault();stepMove(-1);}});
+
+/* ---------------- girişler ---------------- */
+$('fIn').addEventListener('change',e=>{addPhotos(e.target.files,false);e.target.value='';});
+$('fAdd').addEventListener('change',e=>{addPhotos(e.target.files,true);e.target.value='';});
+{const d=$('drop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over');}));
+  ['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over');}));
+  d.addEventListener('drop',e=>addPhotos(e.dataTransfer.files,false));
+  addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(!d.contains(e.target)&&e.dataTransfer)addPhotos(e.dataTransfer.files,APP.v!=='home');});}
+addEventListener('paste',e=>{const fs=[...(e.clipboardData?e.clipboardData.files:[])];if(fs.length)addPhotos(fs,APP.v!=='home');});
+$('bEdit').addEventListener('click',openEdit);
+$('bEdit2').addEventListener('click',()=>{APP.manual=false;openEdit();});
+$('bRetry').addEventListener('click',()=>{APP.readings=[];APP.N=0;APP.t0=performance.now();readPhotos(0);});
+$('bStop').addEventListener('click',()=>{if(ctl)ctl.abort();});
+$('bNew').addEventListener('click',showHome);
+$('goHome').addEventListener('click',showHome);
+
+/* ---------------- açılış ---------------- */
+getSampler().then(async s=>{const lim=s?await s.limits().catch(()=>null):null;
+  if(!s||!(lim&&lim.images)){const n=$('aiNote');n.hidden=false;n.textContent='Fotoğrafları okumak için bu sayfanın Claude içinde açılması gerekiyor. Burada renkleri elle girebilirsin.';
+    const b=document.createElement('button');b.className='btn sec';b.style.marginLeft='8px';b.textContent='Renkleri elle gir';b.onclick=()=>{APP.manual=true;APP.readings=[];APP.photos=[];openEdit();};n.append(' ',b);}});
+init3D().then(()=>{if(APP.v==='home')spinScrambled();mount3D($({home:'stHome',work:'stWork',edit:'stEdit',sol:'stSol'}[APP.v]));});
+
+window.__ca={APP,PZ,SCHEMES,assemble,findState,repair,solve333,solve222,variants,applyMove,solveFlow,openEdit,addPhotos,pool,parseGrid,parsePuzzle};
+}
+</script>
+</body>
+</html>
